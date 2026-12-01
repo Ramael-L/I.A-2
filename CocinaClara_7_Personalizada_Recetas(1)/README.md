@@ -85,3 +85,26 @@ Si la búsqueda no devuelve resultados en español, intenta el ingrediente en in
 ## Puertos ocupados en un equipo de RIWI
 
 Desde la carpeta que contiene `package.json` prueba `PORT=3107 npm start`; si ese puerto también está ocupado, usa otro puerto libre como `3207` o consulta el proceso con `ss -ltnp | grep :3107`. No cierres procesos ajenos. Si trabajas en un equipo remoto, `localhost` se refiere al equipo que ejecuta Node.
+
+
+## Actividad de selección de modelos — OpenRouter (diciembre de 2026)
+
+El backend admite **OpenRouter** usando solamente tres modelos de chat previamente evaluados, si siguen activos como **:free** y su costo publicado de entrada/salida es cero. El modelo predeterminado es `baidu/ernie-5.5-flash-preview:free`. Puede cambiarse desde el selector en la página por los otros dos modelos gratuitos permitidos. **Nunca cambia automáticamente a uno de pago.**
+
+### Activación segura en Ubuntu
+
+1. Solicita una clave en https://openrouter.ai/settings/keys (no la pegues en GitHub ni en el chat).
+2. En una terminal en **esta carpeta** ejecuta `export OPENROUTER_API_KEY='TU_CLAVE_PRIVADA'`; reemplaza el texto de ejemplo por tu clave real **solo en tu terminal local**. Si estás en un computador compartido, utiliza una cuenta y entorno propio, y cierra sesión al terminar.
+3. Ejecuta `PORT=3107 npm start` y abre `http://localhost:3107`. No uses Live Server.
+4. En Privacidad, activa el permiso para IA (y el permiso de recetas externas si vas a usar el catálogo). En «Pregúntale a Clara», comprueba que aparece el selector de modelos gratuitos.
+5. Pregunta por ejemplo `¿Cómo preparo arroz?`; se debe mostrar el modelo, la respuesta y su fuente TheMealDB. Guarda una captura **sin mostrar la clave**.
+6. Si aparece un error 429 (cuota agotada) o 503 (servicio no disponible o catálogo no verificable), guarda ese resultado y no supongas que la conexión se completó.
+7. Para detener el servidor usa `Ctrl+C`; borra la clave de la sesión con `unset OPENROUTER_API_KEY`.
+
+**Rutas:** `GET /api/status` muestra proveedor sin claves; `GET /api/openrouter/models` devuelve únicamente opciones de la lista autorizada que siguen siendo gratuitas; `POST /api/ask` reutiliza el consentimiento y devuelve respuesta o error. El backend consulta el catálogo de OpenRouter antes de solicitar una respuesta y no realiza fallback a modelos de pago.
+
+**Privacidad:** la consulta pasa por OpenRouter y puede llegar a un proveedor de inferencia con políticas propias. La aplicación no envía el perfil de alergias guardado, pero sí la pregunta escrita por el usuario y el contexto de una receta. No envíes datos personales ni médicos. Se solicita a OpenRouter evitar proveedores que entrenen con datos (`data_collection: 'deny'`); si eso impide atender la consulta, la aplicación muestra un error. No implica que exista retención cero garantizada.
+
+**Nota de implementación:** se utiliza el endpoint HTTP oficial `/api/v1/chat/completions` con `fetch` integrado en Node 22, sin SDK adicional. Es una integración HTTP directa, no el SDK oficial. Se eligió para conservar el proyecto sin añadir paquetes externos. Las pruebas automáticas no sustituyen una prueba con clave real.
+
+**Evidencia del ejercicio:** ver `../EVALUACION_MODELOS.md`. La respuesta real desde la página queda pendiente de autenticación, cuota y disponibilidad del modelo.
