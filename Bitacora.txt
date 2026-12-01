@@ -41,3 +41,18 @@ Cuando estudiemos con más detalle la implementación de las **API**, actualizar
 **¿Cómo se conecta esto con Cocina Clara?** 
 
 **¿Qué dudas me quedan?** 
+
+
+## Etapa 3 — Comparación de modelos de IA en OpenRouter (1 de diciembre de 2026)
+
+En esta actividad probé tres modelos gratuitos de OpenRouter: Nemotron 3.5 Super VL de NVIDIA, ERNIE 5.5 Flash de Baidu y Gemma 4 31B de Google. Les hice las mismas preguntas sobre ciencia, temas legales, cultura general y una receta para Cocina Clara. Quería comprobar si realmente respondían bien, si seguían instrucciones y cuánto tardaban.
+
+NVIDIA respondió las cuatro preguntas, con un promedio aproximado de 4,5 segundos, pero cometió errores en el tema legal y no mencionó las alergias en la receta. Baidu respondió todas en menos de 3 segundos cada una; me pareció rápido y claro, aunque también omitió la advertencia de alergias. Google tuvo una respuesta más completa en la receta y sí advirtió sobre soja, trigo y contaminación cruzada. Sin embargo, apareció el error `Rate limit exceeded`, me quedé sin uso gratuito y no pude completar su pregunta de cultura general. Para evitar alterar las evidencias, registré esa prueba como pendiente, sin inventarle una respuesta al modelo.
+
+Hicimos una matriz con criterios de calidad, claridad, velocidad, costo, privacidad y ajuste a Cocina Clara. Elegí provisionalmente ERNIE por su rapidez y porque pude completar las cuatro pruebas, aunque sé que aún debo comprobar mejor su privacidad y que el modelo no reemplaza las advertencias de seguridad que programamos en la página.
+
+Después preparamos una integración en el servidor de Cocina Clara con OpenRouter, una clave privada y modelos gratuitos verificados. No puedo afirmar todavía que haya terminado la prueba en vivo desde la página: falta configurar la clave en mi computador y guardar la respuesta auténtica. Me quedó como tarea investigar **Ollama** para ejecutar modelos locales en una próxima actividad.
+
+**Evidencia:** `EVALUACION_MODELOS.md` y archivos `openrouter.js`, `server.js`, `script.js` e `index.html` del proyecto.
+
+**Por completar por mí:** captura con respuesta real; qué sentí al probar los modelos; mis propias conclusiones y dudas.
