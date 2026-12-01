@@ -151,7 +151,23 @@ let iaDisponible=false;
 async function chequearIA(){
   try{const r=await fetch('/api/status',{cache:'no-store'});if(!r.ok)throw new Error('Sin servidor');
     const data=await r.json(); iaDisponible=Boolean(data.aiConfigured);
-    $('modo-asistente').textContent=iaDisponible?'IA disponible con consentimiento · Fuente enlazada':'Asistente local · IA sin configurar';
+    $('modo-asistente').textContent=iaDisponible?(data.aiProvider==='OpenRouter'?'IA de OpenRouter · modelo gratuito · con consentimiento':'IA disponible con consentimiento · Fuente enlazada'):'Asistente local · IA sin configurar';
+    const box=$('selector-modelo-contenedor'),selector=$('selector-modelo');
+    box.classList.add('oculto');selector.replaceChildren();
+    if(iaDisponible&&data.aiProvider==='OpenRouter'){
+      try{
+        const listing=await fetch('/api/openrouter/models',{cache:'no-store'});
+        const catalog=await listing.json();
+        if(!listing.ok)throw new Error(catalog.error||'Catálogo no disponible');
+        for(const m of catalog.models||[]){
+          const option=document.createElement('option');option.value=m.id;option.textContent=m.name;selector.append(option);
+        }
+        if(selector.options.length){
+          if([...selector.options].some(x=>x.value===catalog.defaultModel))selector.value=catalog.defaultModel;
+          box.classList.remove('oculto');
+        }else{$('modo-asistente').textContent='Ningún modelo de la lista sigue disponible gratis';}
+      }catch{$('modo-asistente').textContent='No se pudo verificar el catálogo gratuito de OpenRouter';}
+    }
   } catch {iaDisponible=false;$('modo-asistente').textContent='Asistente local · abre la página con npm start para conectar APIs';}
 }
 chequearIA();
@@ -280,13 +296,13 @@ async function solicitarRespuesta(texto){
   if(pregunta.length<5){mostrarError('invalida');return;}
   mostrarEstado('estado-cargando');
   try {
-    const controller=new AbortController();const reloj=setTimeout(()=>controller.abort(),14000);
+    const controller=new AbortController();const reloj=setTimeout(()=>controller.abort(),26000);
     let resp;
-    try{resp=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:pregunta,consent:true}),signal:controller.signal});}
+    try{resp=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:pregunta,consent:true,model:$('selector-modelo').value||undefined}),signal:controller.signal});}
     finally{clearTimeout(reloj);}
     const datos=await resp.json();
-    if(!resp.ok){if(resp.status===404){mostrarError('desconocido');return;}if(resp.status===422){mostrarError('delicado');return;}if(resp.status===503){mostrarError('servidor');return;}throw new Error(datos.error||'Error real del servicio');}
-    $('respuesta-tipo').textContent='🤖 Respuesta generada por IA · revisa su fuente';
+    if(!resp.ok){if(resp.status===404){mostrarError('desconocido');return;}if(resp.status===422){mostrarError('delicado');return;}if(resp.status===503||resp.status===429){mostrarError('servidor');$('error-texto').textContent=datos.error||'El proveedor de IA no está disponible ahora.';return;}throw new Error(datos.error||'Error real del servicio');}
+    $('respuesta-tipo').textContent='🤖 Respuesta generada por IA'+(datos.model?' · '+datos.model:'')+' · revisa su fuente';
     $('pregunta-visible').textContent='Tú: '+pregunta;
     $('respuesta-texto').textContent=datos.answer;
     $('fuente-enlace').textContent=datos.source.name+' ↗';$('fuente-enlace').href=datos.source.url;
