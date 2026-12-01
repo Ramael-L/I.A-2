@@ -125,3 +125,30 @@
 **Cómo protegí una clave privada:**
 
 **Qué mejoraría de Cocina Clara:**
+
+
+## Conceptos nuevos — comparación de modelos y OpenRouter
+
+**OpenRouter:** servicio que permite consultar distintos modelos de IA a través de una sola API. No es el creador de todos los modelos que ofrece.
+
+**Modelo vs. proveedor:** un modelo procesa preguntas y genera respuestas; el proveedor ofrece acceso o infraestructura para ejecutarlo. Un mismo modelo puede ofrecerse mediante varios proveedores.
+
+**Playground:** interfaz para enviar preguntas a un modelo y observar las respuestas sin integrarlo todavía en nuestro sitio.
+
+**Modelo gratuito (`:free`):** variante identificada como gratuita por un proveedor. Puede tener límites, cambiar de precio o dejar de estar disponible; la gratuidad debe verificarse en la API antes de cada uso si no queremos cargos.
+
+**Rate limit (límite de uso):** restricción a la cantidad de solicitudes durante un periodo. Puede devolver el código HTTP 429.
+
+**Latencia:** tiempo entre enviar la pregunta y recibir el resultado. En clase se estimó de manera manual.
+
+**Matriz ponderada:** método de decisión que multiplica cada calificación por su porcentaje de importancia y suma los resultados. Si un criterio no tiene datos suficientes, no debemos inventarle una nota.
+
+**Inferencia:** uso de un modelo entrenado para generar una respuesta.
+
+**OpenRouter API Key:** credencial privada que permite utilizar la API asociada a una cuenta. Nunca se incluye en código público o capturas.
+
+**Modelo alternativo / fallback:** opción utilizada cuando falla el modelo principal. La integración de Cocina Clara no cambia automáticamente a modelos de pago.
+
+**Retención y entrenamiento de datos:** almacenar solicitudes y utilizarlas para mejorar un modelo son cosas distintas. Cada proveedor tiene condiciones propias; gratuito no significa necesariamente entrenamiento con los datos.
+
+**Ollama (pendiente):** programa para descargar y ejecutar ciertos modelos de lenguaje localmente. Todavía no se ha instalado ni probado en esta actividad; revisar requisitos del computador y políticas de RIWI antes de instalar.
