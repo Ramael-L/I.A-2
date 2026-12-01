@@ -94,7 +94,7 @@ El backend admite **OpenRouter** usando solamente tres modelos de chat previamen
 ### Activación segura en Ubuntu
 
 1. Solicita una clave en https://openrouter.ai/settings/keys (no la pegues en GitHub ni en el chat).
-2. En una terminal en **esta carpeta** ejecuta `export OPENROUTER_API_KEY='TU_CLAVE_PRIVADA'`; reemplaza el texto de ejemplo por tu clave real **solo en tu terminal local**. Si estás en un computador compartido, utiliza una cuenta y entorno propio, y cierra sesión al terminar.
+2. En una terminal en **esta carpeta** ejecuta `read -rsp 'Clave OpenRouter: ' OPENROUTER_API_KEY; echo; export OPENROUTER_API_KEY`. Escribe la clave cuando la terminal la solicite: no se mostrará en pantalla ni quedará en el comando del historial. En un computador compartido, protege la sesión y elimina la variable al terminar.
 3. Ejecuta `PORT=3107 npm start` y abre `http://localhost:3107`. No uses Live Server.
 4. En Privacidad, activa el permiso para IA (y el permiso de recetas externas si vas a usar el catálogo). En «Pregúntale a Clara», comprueba que aparece el selector de modelos gratuitos.
 5. Pregunta por ejemplo `¿Cómo preparo arroz?`; se debe mostrar el modelo, la respuesta y su fuente TheMealDB. Guarda una captura **sin mostrar la clave**.
