@@ -7,6 +7,7 @@ const path=require('node:path');
 const {URL}=require('node:url');
 const crypto=require('node:crypto');
 const {DatabaseSync}=require('node:sqlite');
+const {MODELS,DEFAULT_MODEL,freeModels,askOpenRouter}=require('./openrouter');
 let db;
 function database(){
  if(!db){const dir=path.join(__dirname,'data');require('node:fs').mkdirSync(dir,{recursive:true,mode:0o700});db=new DatabaseSync(path.join(dir,'cuentas.sqlite'));db.exec(`CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, salt TEXT NOT NULL, hash TEXT NOT NULL, created_at INTEGER NOT NULL, accepted_terms_at INTEGER NOT NULL);CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires INTEGER NOT NULL, FOREIGN KEY(user_id) REFERENCES users(id));`);const cols=db.prepare('PRAGMA table_info(users)').all().map(x=>x.name);if(!cols.includes('profile_json'))db.exec("ALTER TABLE users ADD COLUMN profile_json TEXT NOT NULL DEFAULT '{}'");}return db;
@@ -110,7 +111,7 @@ async function readBody(req){
  let value='';for await(const piece of req){value+=piece.toString();if(value.length>5000)throw Object.assign(new Error('Mensaje demasiado largo'),{status:413});}
  try{return JSON.parse(value);}catch{throw Object.assign(new Error('JSON inválido'),{status:400});}
 }
-function createApp({fetchImpl=globalThis.fetch,apiKey=process.env.OPENAI_API_KEY,model=process.env.OPENAI_MODEL||'gpt-4.1-mini'}={}){
+function createApp({fetchImpl=globalThis.fetch,apiKey=process.env.OPENAI_API_KEY,model=process.env.OPENAI_MODEL||'gpt-4.1-mini',openRouterKey=process.env.OPENROUTER_API_KEY,openRouterModel=process.env.OPENROUTER_MODEL||DEFAULT_MODEL}={}){
  return http.createServer(async(req,res)=>{
   // Se recomienda usar HTTPS al publicar; no registrar contenido de usuarios.
   const url=new URL(req.url,'http://localhost');
@@ -144,7 +145,11 @@ function createApp({fetchImpl=globalThis.fetch,apiKey=process.env.OPENAI_API_KEY
      if(req.method==='POST'&&url.pathname==='/api/auth/delete'){const u=authed(req);if(!u)return send(res,401,{error:'Inicia sesión primero.'});database().prepare('DELETE FROM sessions WHERE user_id=?').run(u.id);database().prepare('DELETE FROM users WHERE id=?').run(u.id);sessionCookie(res,'',true);return send(res,200,{ok:true});}
      return send(res,404,{error:'Ruta de cuenta desconocida'});
    }
-   if(req.method==='GET'&&url.pathname==='/api/status')return send(res,200,{aiConfigured:Boolean(apiKey),recipeProvider:'TheMealDB',privacy:'Sin historial guardado por esta aplicación'});
+   if(req.method==='GET'&&url.pathname==='/api/status')return send(res,200,{aiConfigured:Boolean(openRouterKey||apiKey),aiProvider:openRouterKey?'OpenRouter':(apiKey?'OpenAI':'Ninguno'),model:openRouterKey?openRouterModel:(apiKey?model:null),recipeProvider:'TheMealDB',privacy:'Sin historial guardado por esta aplicación; el proveedor externo puede aplicar su propia política'});
+   if(req.method==='GET'&&url.pathname==='/api/openrouter/models'){
+     if(!openRouterKey)return send(res,503,{error:'Configura OPENROUTER_API_KEY en el servidor'});
+     const models=await freeModels(fetchImpl);return send(res,200,{models,defaultModel:openRouterModel,notice:'Solo variantes de chat con precio cero verificado en OpenRouter. Disponibilidad sujeta al proveedor.'});
+   }
    if(req.method==='GET'&&url.pathname==='/api/catalog/full'){
      const user=authed(req);const profile=user?publicUser(user).profile:{likes:[],allergies:[]};
      const list=await wholeCatalog(fetchImpl);
@@ -180,7 +185,7 @@ function createApp({fetchImpl=globalThis.fetch,apiKey=process.env.OPENAI_API_KEY
       try{const r=await fetchImpl(`https://www.themealdb.com/api/json/v1/1/search.php?f=${letter}`,{signal:controller.signal});if(!r.ok)throw Error('API no disponible');const data=await r.json();return send(res,200,{recipes:(data.meals||[]).slice(0,24).map(mapMeal),source:'TheMealDB'});}finally{clearTimeout(tm);}
    }
    if(req.method==='POST'&&url.pathname==='/api/ask'){
-     if(!apiKey)return send(res,503,{error:'IA no configurada en el servidor'});
+     if(!apiKey&&!openRouterKey)return send(res,503,{error:'IA no configurada en el servidor'});
      if(!String(req.headers['content-type']||'').includes('application/json'))return send(res,415,{error:'Se requiere JSON'});
      const input=await readBody(req);
      if(input.consent!==true)return send(res,403,{error:'Se requiere consentimiento explícito para enviar la pregunta a la IA'});
@@ -190,6 +195,11 @@ function createApp({fetchImpl=globalThis.fetch,apiKey=process.env.OPENAI_API_KEY
      const meals=await fetchRecipes(question,fetchImpl);
      if(!meals.length)return send(res,404,{error:'No encontré una receta verificable y no voy a inventarla'});
      const meal=meals[0];const context={name:meal.name,ingredients:meal.ingredients,instructions:meal.instructions,source:meal.sourceUrl};
+     if(openRouterKey){
+       const requestedModel=typeof input.model==='string'&&input.model?input.model:openRouterModel;
+       const generated=await askOpenRouter({fetchImpl,apiKey:openRouterKey,modelId:requestedModel,question,context});
+       return send(res,200,{answer:generated.answer,generatedBy:'IA',model:generated.model,provider:'OpenRouter',source:{name:`TheMealDB · ${meal.name}`,url:meal.sourceUrl},warning:'Respuesta generada por IA. No garantiza seguridad para alergias. Verifica ingredientes, fuentes y contaminación cruzada.'});
+     }
      const abort=new AbortController();const timeout=setTimeout(()=>abort.abort(),11000);
      let result;
      try{
