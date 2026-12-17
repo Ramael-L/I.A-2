@@ -1,6 +1,6 @@
 # Actividad: ¿Qué modelo elegirías para tu asistente?
 
-**Proyecto:** Cocina Clara 7.0 — repositorio `Ramael-L/I.A-2`  
+**Proyecto:** Cocina Clara · Reto Semana 3, Trayecto 2  
 **Célula:** Tatiana, Juan Tejada, Cristian Benítez y Ramael González  
 **Fecha de consolidación:** 1 de diciembre de 2026
 
@@ -77,8 +77,7 @@ Prioridad: **calidad de la respuesta**, elegida por Ramael. Los criterios de la 
 
 *Gemma tiene una pregunta sin evaluar y un error de cuota observado. Estas puntuaciones son provisionales.*
 
-**Cálculo en JavaScript:**
-`calidad*.30 + claridad*.15 + tiempo*.10 + costo*.10 + privacidad*.20 + ajuste*.15`.
+**Cálculo:** cada nota medida se multiplica por su peso. Para el promedio orientativo, se divide el subtotal entre el peso medido (0,80). La privacidad no medida no suma ni se trata como cero.
 
 No se ha puntuado **privacidad**: conocer la política general de OpenRouter no permite asegurar qué hace cada proveedor con una solicitud concreta. Por honestidad, los subtotales solo incluyen el 80 % del peso y la comparación no es un ranking definitivo de 100 %.
 
@@ -90,25 +89,16 @@ Aunque Gemma obtiene un subtotal algo mayor por su respuesta sobre alergias, **E
 - Si ERNIE deja de ser gratuito, **no se permitirá cambiar automáticamente a una variante de pago**.
 - La elección podría cambiar después de nuevas pruebas y de evaluar la política del proveedor.
 
-## 5. Conexión con la página y evidencia
+## 5. Mínimo de privacidad y sensibilidad a los pesos
 
-**Repositorio:** https://github.com/Ramael-L/I.A-2
+Como mínimo para aprobar datos reales, este ejercicio fija **3/5 en privacidad** y exige evidencia sobre retención y uso de los datos en el proveedor concreto. Como ninguna opción tiene ese criterio medido, el ranking de las notas conocidas **no aprueba a ningún modelo**. ERNIE queda como elección provisional para una prueba con datos ficticios, no como autorización para enviar información personal.
 
-**Estado:** código de integración con OpenRouter preparado en el backend; **pendiente de configurar la clave personal y verificar una respuesta real en navegador**. No se dispone de una API key en esta conversación y no se debe inventar una prueba exitosa.
+| Escenario | Calidad | Claridad | Latencia | Costo y límites | Privacidad | Ajuste | Orden parcial |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Original | 30% | 15% | 10% | 10% | 20% | 15% | Gemma, ERNIE, Nemotron |
+| Más peso a costo y latencia | 20% | 5% | 25% | 25% | 20% | 5% | ERNIE, Nemotron, Gemma |
 
-**Modelo escogido:** `baidu/ernie-5.5-flash-preview:free`.  
-**Secreto:** `OPENROUTER_API_KEY`, únicamente en el proceso Node.js.  
-**Ruta usada por la interfaz de Cocina Clara:** `POST /api/ask` con permiso explícito, estados de carga/error y fuente verificable cuando existe.  
-**Requisito de costo:** comprobación de identificador terminado en `:free` y tarifa cero en el catálogo, sin fallback a pago.
-
-**Prompt utilizado como guía de integración:** «Conserva el diseño y las funciones de Cocina Clara 7.0. En el servidor Node.js integra OpenRouter mediante una clave privada OPENROUTER_API_KEY, el modelo gratuito baidu/ernie-5.5-flash-preview:free y la ruta ya existente /api/ask. Valida el precio cero en el servidor; no uses modelos pagos ni expongas la clave. Mantén las fuentes, el consentimiento, las advertencias para alergias y los estados de carga y error. Explica cómo ejecutar y probar la conexión».
-
-**Pregunta de prueba desde la página:** «¿Cómo preparo arroz?»  
-**Modelo que debería utilizar:** ERNIE 5.5 Flash Preview si sigue gratuito.  
-**Respuesta real desde Cocina Clara:** **Pendiente (sin clave configurada).**  
-**Captura y tiempo:** **Pendientes.**
-
-Si el proveedor devuelve límite, se debe mostrar un error comprensible en vez de inventar una respuesta. El asistente local basado en reglas sigue siendo una alternativa identificada como «no IA».
+El segundo escenario reutiliza las mismas observaciones y solo cambia los pesos: no son pruebas nuevas. El umbral no cambia y ninguno pasa sin datos. Gemma sigue teniendo una respuesta faltante.
 
 ## 6. Reflexión para la bitácora
 
