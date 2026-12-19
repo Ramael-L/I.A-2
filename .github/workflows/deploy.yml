@@ -1,0 +1,45 @@
+name: Deploy Vite app to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install
+      - run: bunx vite build --base=/riwi-matev2/
+      - name: Find static client directory
+        id: outdir
+        run: |
+          FOUND=$(find .output dist build -maxdepth 3 \( -name "index.html" -o -name "_shell.html" \) 2>/dev/null | head -n 1)
+          if [ -z "$FOUND" ]; then
+            echo "No se encontró index.html ni _shell.html"
+            find .output dist build -maxdepth 3 2>/dev/null || true
+            exit 1
+          fi
+          DIR=$(dirname "$FOUND")
+          echo "Carpeta detectada: $DIR"
+          if [ ! -f "$DIR/index.html" ] && [ -f "$DIR/_shell.html" ]; then
+            cp "$DIR/_shell.html" "$DIR/index.html"
+          fi
+          cp "$DIR/index.html" "$DIR/404.html"
+          ls -la "$DIR"
+          echo "path=$DIR" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ steps.outdir.outputs.path }}
+      - id: deployment
+        uses: actions/deploy-pages@v4
